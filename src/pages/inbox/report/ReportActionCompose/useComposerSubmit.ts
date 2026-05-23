@@ -157,7 +157,8 @@ function useComposerSubmit(reportID: string) {
     };
 
     const submitDraftAndClearComposer = () => {
-        if (isSendDisabled || !debouncedCommentMaxLengthValidation?.flush()) {
+        const validationResult = debouncedCommentMaxLengthValidation?.flush();
+        if (isSendDisabled || validationResult === false) {
             return;
         }
 

@@ -47,4 +47,21 @@ describe('useDebouncedCommentMaxLengthValidation', () => {
             expect(result.current.isExceedingMaxLength).toBe(true);
         });
     });
+
+    it('should keep the same debounced validation instance across rerenders for the same report', () => {
+        mockGetCommentLength.mockReturnValue(1);
+
+        const {result, rerender} = renderHook(({reportID, isEditing}) => useDebouncedCommentMaxLengthValidation({reportID, isEditing}), {
+            initialProps: {reportID: '1', isEditing: false},
+        });
+        const validator = result.current.debouncedCommentMaxLengthValidation;
+
+        act(() => {
+            validator('hello');
+        });
+        rerender({reportID: '1', isEditing: false});
+
+        expect(result.current.debouncedCommentMaxLengthValidation).toBe(validator);
+        expect(result.current.debouncedCommentMaxLengthValidation.flush()).toBe(true);
+    });
 });

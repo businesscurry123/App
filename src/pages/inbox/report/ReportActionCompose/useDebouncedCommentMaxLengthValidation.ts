@@ -1,5 +1,5 @@
 import lodashDebounce from 'lodash/debounce';
-import {useState} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 import {getCommentLength} from '@libs/ReportUtils';
 import CONST from '@src/CONST';
 
@@ -20,7 +20,7 @@ function useDebouncedCommentMaxLengthValidation({reportID, isEditing = false}: U
      * Shows red borders and prevents the comment from being sent
      * When editing, we only validate comment length; task title rules do not apply.
      */
-    function validateMaxLength(value: string) {
+    const validateMaxLength = useCallback((value: string) => {
         const taskCommentMatch = value?.match(CONST.REGEX.TASK_TITLE_WITH_OPTIONAL_SHORT_MENTION);
 
         // Only apply task-title validation when composing (not when editing an existing message)
@@ -40,9 +40,14 @@ function useDebouncedCommentMaxLengthValidation({reportID, isEditing = false}: U
         setExceededMaxLength(exceeded ? CONST.MAX_COMMENT_LENGTH : null);
 
         return !exceeded;
-    }
+    }, [isEditing, reportID]);
 
-    const debouncedCommentMaxLengthValidation = lodashDebounce(validateMaxLength, CONST.TIMING.COMMENT_LENGTH_DEBOUNCE_TIME, {leading: true});
+    const debouncedCommentMaxLengthValidation = useMemo(
+        () => lodashDebounce(validateMaxLength, CONST.TIMING.COMMENT_LENGTH_DEBOUNCE_TIME, {leading: true}),
+        [validateMaxLength],
+    );
+
+    useEffect(() => () => debouncedCommentMaxLengthValidation.cancel(), [debouncedCommentMaxLengthValidation]);
 
     return {debouncedCommentMaxLengthValidation, exceededMaxLength, isTaskTitle, isExceedingMaxLength: !!exceededMaxLength};
 }
